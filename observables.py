@@ -400,3 +400,45 @@ observables.add_count(count_rxn_SERCA_y1y0r_World)
 observables.add_count(count_rxn_SERCA_x2y2f_World)
 observables.add_count(count_rxn_SERCA_x2y2r_World)
 observables.add_count(count_SERCA_flux_World)
+
+# ---- mGluR-Gq-PLC-IP3 pathway (ODE mglur_gq_plc.py) ----
+_out = './react_data/seed_' + str(SEED).zfill(5) + '/'
+for _sp in ('IP3', 'mGluR_Glu', 'mGluR_Glu2', 'Gq_GTP', 'PLC_Ca', 'PLC_GqGTP', 'PLC_Ca_GqGTP'):
+    observables.add_count(m.Count(
+        name = _sp + '_World',
+        expression = m.CountTerm(species_pattern = m.Complex(_sp)),
+        file_name = _out + _sp + '_World.dat',
+        every_n_timesteps = 1e-6/1e-8))
+for _rxn in ('rxn_R14', 'rxn_R15', 'rxn_R16', 'rxn_Gq_act1', 'rxn_Gq_act2'):
+    observables.add_count(m.Count(
+        name = _rxn + '_World',
+        expression = m.CountTerm(reaction_rule = subsystem.find_reaction_rule(_rxn)),
+        file_name = _out + _rxn + '_World.dat',
+        every_n_timesteps = 1e-6/1e-8))
+
+# ---- Ca flux decomposition (event counts; flux = d(count)/dt) ----
+for _rxn in ('rxn_VSCC', 'rxn_NMDAR', 'rxn_PMCA', 'rxn_PMCA_leak', 'rxn_NCX', 'rxn_NCX_leak',
+             'Ca2Null', 'rxn_SERCA1f', 'rxn_SERCA1r', 'rxn_SERCA2f', 'rxn_SERCA2r'):
+    observables.add_count(m.Count(
+        name = _rxn + '_World',
+        expression = m.CountTerm(reaction_rule = subsystem.find_reaction_rule(_rxn)),
+        file_name = _out + _rxn + '_World.dat',
+        every_n_timesteps = 1e-6/1e-8))
+for _sp in ('CaBm', 'Ca2_ER'):
+    observables.add_count(m.Count(
+        name = _sp + '_World',
+        expression = m.CountTerm(species_pattern = m.Complex(_sp)),
+        file_name = _out + _sp + '_World.dat',
+        every_n_timesteps = 1e-6/1e-8))
+
+# ---- SOCE: open Orai channels and cumulative Orai Ca entry ----
+observables.add_count(m.Count(
+    name = 'Orai_open_World',
+    expression = m.CountTerm(species_pattern = m.Complex('Orai(s~O)')),
+    file_name = _out + 'Orai_open_World.dat',
+    every_n_timesteps = 1e-6/1e-8))
+observables.add_count(m.Count(
+    name = 'Orai_flux_World',
+    expression = m.CountTerm(reaction_rule = subsystem.find_reaction_rule('rxn_Orai_flux')),
+    file_name = _out + 'Orai_flux_World.dat',
+    every_n_timesteps = 1e-6/1e-8))

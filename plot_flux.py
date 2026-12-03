@@ -137,7 +137,11 @@ _, nmdar = load_seed_matrix("NMDAR_World.dat")
 _, pmca1 = load_seed_matrix("PMCA1_World.dat")
 _, ncx1 = load_seed_matrix("NCX1_World.dat")
 _, ryr_o = load_seed_matrix("RyR_O_World.dat")
-_, ip3r = load_seed_matrix("IP3R_110_World.dat")
+_, ip3r_open = load_seed_matrix("IP3R_open_World.dat")
+_, serca_count = load_seed_matrix("SERCA_flux_World.dat")
+_, serca_leak_count = load_seed_matrix("SERCA_leak_World.dat")
+_, ryr_count = load_seed_matrix("RyR_flux_net_World.dat")
+_, ip3r_count = load_seed_matrix("IP3R_flux_World.dat")
 _, cabf = load_seed_matrix("CaBf_World.dat")
 _, cabm = load_seed_matrix("CaBm_Mushroom_transparent.dat")
 
@@ -160,12 +164,23 @@ nmdar_rate = np.interp(t, nmdar_tab[:, 0], nmdar_tab[:, 1])
 # --------------------------------------------------------------------------
 # per-seed fluxes in the cytosol-positive convention (+ into cyto, - out of cyto)
 # --------------------------------------------------------------------------
-mag_serca_l = k_SERCA_leak * ca_er
-mag_ryr = k_FluxRyR * ryr_o * (conc_er - conc_cyto)   # net ER->cyto (signed already)
-mag_ip3r = k_IP3R_Ca_flux * ip3r * conc_er
-# ER mass balance: dN_ER/dt = uptake - (leak + RyR + IP3R)  =>  uptake = dN_ER/dt + efflux
-dNdt_er = np.vstack([np.gradient(smooth(ca_er[s]), t) for s in range(n_seeds)])
-mag_serca = dNdt_er + mag_serca_l + mag_ryr + mag_ip3r   # SERCA uptake magnitude
+def count_rate(counts):
+    """Convert cumulative reaction counts to per-seed firing rates (ions/s)."""
+    return np.vstack([np.gradient(row, t) for row in counts])
+
+
+# Directly measured reaction-count fluxes. Positive magnitudes point ER -> cytosol,
+# except SERCA uptake, whose positive magnitude points cytosol -> ER.
+mag_serca = count_rate(serca_count)
+mag_serca_l = count_rate(serca_leak_count)
+mag_ryr = count_rate(ryr_count)
+mag_ip3r = count_rate(ip3r_count)
+
+# Independent comparisons: the old IP3R rate-law reconstruction and ER
+# mass-balance SERCA residual. Neither is used as the measured flux.
+mag_ip3r_reconstructed = k_IP3R_Ca_flux * ip3r_open * conc_er
+dNdt_er = np.vstack([np.gradient(ca_er[s], t) for s in range(n_seeds)])
+mag_serca_residual = dNdt_er + mag_serca_l + mag_ryr + mag_ip3r
 
 J = {
     "VSCC":    vscc_rate[None, :] * vscc,                    # ECS -> cyto  (+)
@@ -178,6 +193,7 @@ J = {
     "RyR":     mag_ryr,                                      # ER  -> cyto  (+)
     "IP3R":    mag_ip3r,                                     # ER  -> cyto  (+)
     "SERCA":  -mag_serca,                                    # cyto -> ER   (-)
+    "SERCA_RESIDUAL": -mag_serca_residual,                   # cross-check only
 }
 
 # --------------------------------------------------------------------------
@@ -200,13 +216,14 @@ panels = [
     ("$J_{RyR}$",     "RyR",    REL),
     ("$J_{IP3R}$",    "IP3R",   REL),
     ("$J_{SERCA}$",   "SERCA",  UP),
+    ("$J_{SERCA}$ residual", "SERCA_RESIDUAL", UP),
 ]
 
 
 def plot_fluxes():
     print(f"Fluxes from {n_seeds} seeds "
           f"(V_ER={V_ER*1e15:.4f} um^3, V_cyto={V_CYTO*1e15:.4f} um^3):")
-    nrows, ncols = 5, 2
+    nrows, ncols = 6, 2
     fig, axes = plt.subplots(nrows, ncols, figsize=(11, 15), sharex=True)
     axes = axes.ravel()
     for ax, (name, key, cat) in zip(axes, panels):
@@ -230,6 +247,26 @@ def plot_fluxes():
                bbox_to_anchor=(0.5, 0.0))
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     out = os.path.join(OUTDIR, "er_cyto_fluxes.png")
+    fig.savefig(out, dpi=150)
+    plt.close(fig)
+    print(f"Saved -> {out}")
+
+
+def plot_ip3r_comparison():
+    """Direct IP3R reaction-count flux versus the rate-law reconstruction."""
+    direct = mag_ip3r.mean(axis=0)
+    reconstructed = mag_ip3r_reconstructed.mean(axis=0)
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    ax.plot(tms, direct, color="C5", lw=1.3, label="direct reaction-count flux")
+    ax.plot(tms, reconstructed, color="C0", lw=1.5, ls="--",
+            label=r"$k\,N_{open}\,[Ca_{ER}]$ reconstruction")
+    ax.set_xlabel("time (ms)")
+    ax.set_ylabel("IP3R Ca$^{2+}$ flux (ions s$^{-1}$)")
+    ax.set_title("IP3R calcium flux")
+    ax.legend(loc="best")
+    ax.margins(x=0)
+    fig.tight_layout()
+    out = os.path.join(OUTDIR, "ip3r_flux.png")
     fig.savefig(out, dpi=150)
     plt.close(fig)
     print(f"Saved -> {out}")
@@ -311,4 +348,5 @@ def plot_budget():
 
 if __name__ == "__main__":
     plot_fluxes()
+    plot_ip3r_comparison()
     plot_budget()

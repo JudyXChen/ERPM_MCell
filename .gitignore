@@ -19,3 +19,6 @@ results/
 
 # macOS
 .DS_Store
+
+# run directories (frozen model copy + outputs)
+runs/

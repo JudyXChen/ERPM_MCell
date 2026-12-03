@@ -38,7 +38,7 @@ Mushroom_dendrite_cylinder_reflect.surface_class = Cylinder_reflective
 Release_Site_1 = m.ReleaseSite(
     name = 'Release_Site_1',
     complex = m.Complex('Ca2'),
-    region = Mushroom_transparent - SA,
+    region = Mushroom_dendrite - SA,   # was Mushroom_transparent - SA (spine only; shaft started empty)
     concentration = Ca_cyto_IC
 )
 
@@ -73,7 +73,7 @@ Release_Site_5 = m.ReleaseSite(
 Release_Site_6 = m.ReleaseSite(
     name = 'Release_Site_6',
     complex = m.Complex('Bm'),
-    region = Mushroom_transparent - SA,
+    region = Mushroom_dendrite - SA,   # was Mushroom_transparent - SA (spine only)
     concentration = Bm_IC
 )
 
@@ -84,11 +84,19 @@ Release_Site_7 = m.ReleaseSite(
     density = Bf_IC
 )
 
+# VSCC: a fixed 14 on the spine (head + neck + PSD), and the same density (5.57/um^2) on the shaft
 Release_Site_8 = m.ReleaseSite(
     name = 'Release_Site_8',
     complex = m.Complex('VSCC_0', orientation = m.Orientation.UP),
     region = Mushroom_dendrite_spine,
-    density = VSCC_IC
+    number_to_release = n_VSCC_spine
+)
+
+Release_Site_8_shaft = m.ReleaseSite(
+    name = 'Release_Site_8_shaft',
+    complex = m.Complex('VSCC_0', orientation = m.Orientation.UP),
+    region = Mushroom_dendrite_cylinder_receptors,
+    density = VSCC_density_shaft
 )
 
 Release_Site_9 = m.ReleaseSite(
@@ -132,7 +140,7 @@ Release_Site_14 = m.ReleaseSite(
     name = 'Release_Site_14',
     complex = m.Complex('RyR_C(a~0, i~0)', orientation = m.Orientation.UP),
     region = SA,
-    number_to_release = 60
+    density = RyR_density               # 60 / 1.284 um2 (ODE); was number_to_release = 60
 )
 
 Release_Site_17 = m.ReleaseSite(
@@ -153,21 +161,29 @@ Release_Site_19 = m.ReleaseSite(
     name = 'Release_Site_19',
     complex = m.Complex('IP3'),
     region = Mushroom_dendrite- SA,
-    concentration = 50e-9
+    concentration = IP3_IC
 )
 
 Release_Site_20 = m.ReleaseSite(
     name = 'Release_Site_20',
-    complex = m.Complex('mGlur', orientation = m.Orientation.UP),
-    region = Mushroom_dendrite- Mushroom_dendrite_PSD ,
-    density = 602.2
+    complex = m.Complex('mGluR', orientation = m.Orientation.UP),
+    region = Mushroom_dendrite_PM_noPSD,   # spine + shaft without the PSD, as SpineApparatus (Mushroom_dendrite - PSD)
+    density = mGluR_density
 )
 
 Release_Site_21 = m.ReleaseSite(
     name = 'Release_Site_21',
     complex = m.Complex('PLC', orientation = m.Orientation.UP),
-    region = Mushroom_dendrite - Mushroom_dendrite_PSD ,
-    density = 120.44
+    region = Mushroom_dendrite_PM_noPSD,
+    density = PLC_density * (1 - PLC_Ca_fraction)
+)
+
+# resting Ca-bound PLC fraction from the ODE
+Release_Site_23 = m.ReleaseSite(
+    name = 'Release_Site_23',
+    complex = m.Complex('PLC_Ca', orientation = m.Orientation.UP),
+    region = Mushroom_dendrite_PM_noPSD,
+    density = PLC_density * PLC_Ca_fraction
 )
 
 # ORIGINAL 8-subunit IP3R (single subunit conducts) — replaced by 24-state channel model, see README
@@ -183,8 +199,21 @@ Release_Site_22 = m.ReleaseSite(
     name = 'Release_Site_22',
     complex = m.Complex('IP3R(s1~000,s2~000,s3~000)', orientation = m.Orientation.UP),
     region = SA,
-    density = 26.389
+    density = IP3R_density
 )
+
+# Orai1: one release site per channel (Orai(id~k), gate closed at t = 0, as the ODE), each at a
+# random non-PSD PM position. Each channel has its own gate rules (model.bngl, SOCE block) so
+# soce.py can drive it from the ER Ca near its own STIM point.
+Release_Sites_Orai = [
+    m.ReleaseSite(
+        name = 'Release_Site_Orai_%d' % k,
+        complex = m.Complex('Orai(id~%d,s~C)' % k, orientation = m.Orientation.UP),
+        region = Mushroom_dendrite_PM_noPSD,
+        number_to_release = 1
+    )
+    for k in range(int(N_Orai))
+]
 
 # ---- create instantiation object and add components ----
 
@@ -206,6 +235,7 @@ instantiation.add_release_site(Release_Site_5)
 instantiation.add_release_site(Release_Site_6)
 instantiation.add_release_site(Release_Site_7)
 instantiation.add_release_site(Release_Site_8)
+instantiation.add_release_site(Release_Site_8_shaft)
 instantiation.add_release_site(Release_Site_9)
 instantiation.add_release_site(Release_Site_10)
 instantiation.add_release_site(Release_Site_11)
@@ -218,6 +248,9 @@ instantiation.add_release_site(Release_Site_19)
 instantiation.add_release_site(Release_Site_20)
 instantiation.add_release_site(Release_Site_21)
 instantiation.add_release_site(Release_Site_22)
+instantiation.add_release_site(Release_Site_23)
+for _site in Release_Sites_Orai:
+    instantiation.add_release_site(_site)
 
 # load seed species information from bngl file
 instantiation.load_bngl_compartments_and_seed_species(os.path.join(MODEL_PATH, 'model.bngl'), None, shared.parameter_overrides)

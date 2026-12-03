@@ -59,6 +59,14 @@ rxn_VSCC = m.ReactionRule(
     variable_rate = vscc_rate_scaled
 )
 
+# Orai Ca entry: one rule for all open channels (the gate rules are in model.bngl)
+rxn_Orai_flux = m.ReactionRule(
+    name = 'rxn_Orai_flux',
+    reactants = [ m.Complex('Orai(s~O)') ],
+    products = [ m.Complex('Orai(s~O)'), m.Complex('Ca2@IN', compartment_name = 'IN') ],
+    variable_rate = orai_flux_scaled
+)
+
 unnamed_reaction_rule_8 = m.ReactionRule(
     name = 'unnamed_reaction_rule_8',
     reactants = [ m.Complex('VSCC_0') ],
@@ -154,6 +162,7 @@ subsystem.add_surface_class(Cylinder_reflective)
 subsystem.add_surface_class(Cylinder_side)
 subsystem.add_surface_class(SA_membrane)
 subsystem.add_reaction_rule(rxn_VSCC)
+subsystem.add_reaction_rule(rxn_Orai_flux)
 subsystem.add_reaction_rule(unnamed_reaction_rule_8)
 subsystem.add_reaction_rule(unnamed_reaction_rule_9)
 subsystem.add_reaction_rule(unnamed_reaction_rule_10)
@@ -390,28 +399,23 @@ def set_bngl_molecule_types_info(subsystem):
     assert IP3, "Elementary molecule type 'IP3' was not found"
     IP3.diffusion_constant_3d = 2.8e-6
 
-    mGlur = subsystem.find_elementary_molecule_type('mGlur')
-    assert mGlur, "Elementary molecule type 'mGlur' was not found"
-    mGlur.diffusion_constant_2d = 0
-
-    mGlur_Glu = subsystem.find_elementary_molecule_type('mGlur_Glu')
-    assert mGlur_Glu, "Elementary molecule type 'mGlur_Glu' was not found"
-    mGlur_Glu.diffusion_constant_2d = 0
-
-    mGlur_Glu_Glu = subsystem.find_elementary_molecule_type('mGlur_Glu_Glu')
-    assert mGlur_Glu_Glu, "Elementary molecule type 'mGlur_Glu_Glu' was not found"
-    mGlur_Glu_Glu.diffusion_constant_2d = 0
-
-    PLC = subsystem.find_elementary_molecule_type('PLC')
-    assert PLC, "Elementary molecule type 'PLC' was not found"
-    PLC.diffusion_constant_2d = 0
-
-    PLC_Ca = subsystem.find_elementary_molecule_type('PLC_Ca')
-    assert PLC_Ca, "Elementary molecule type 'PLC_Ca' was not found"
-    PLC_Ca.diffusion_constant_2d = 0
-
-    PLC_Ca_PIP2 = subsystem.find_elementary_molecule_type('PLC_Ca_PIP2')
-    assert PLC_Ca_PIP2, "Elementary molecule type 'PLC_Ca_PIP2' was not found"
-    PLC_Ca_PIP2.diffusion_constant_2d = 0
+    # mGluR-Gq-PLC (ODE mglur_gq_plc.py). Gq_GTP must diffuse: MCell only tests
+    # surface-surface reactions (R8, R10) when one partner moves. D_Gq in cm^2/s.
+    for name in ('mGluR', 'mGluR_Glu', 'mGluR_Glu2', 'Orai'):
+        t = subsystem.find_elementary_molecule_type(name)
+        assert t, "Elementary molecule type '%s' was not found" % name
+        t.diffusion_constant_2d = 0
+    # PLC gets a negligible D_PLC (0.01 um^2/s) instead of 0. MCell 4.1 bug: an immobile
+    # (D = 0) surface molecule that is a reactant of any surface-surface rule (here
+    # Gq_GTP + PLC_Ca) fires its unimolecular rules ~50x too fast (R15 and the Ca
+    # unbinding kr9), even when that rule's rate is 0. Any D > 0 restores the correct
+    # rate; binding rates (R8, R10) are unchanged. Reproduced in a minimal box model.
+    for name in ('PLC', 'PLC_Ca', 'PLC_GqGTP', 'PLC_Ca_GqGTP'):
+        t = subsystem.find_elementary_molecule_type(name)
+        assert t, "Elementary molecule type '%s' was not found" % name
+        t.diffusion_constant_2d = D_PLC
+    Gq_GTP = subsystem.find_elementary_molecule_type('Gq_GTP')
+    assert Gq_GTP, "Elementary molecule type 'Gq_GTP' was not found"
+    Gq_GTP.diffusion_constant_2d = D_Gq
 
 set_bngl_molecule_types_info(subsystem)

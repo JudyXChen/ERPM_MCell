@@ -38,26 +38,17 @@ def custom_argparse_and_parameters():
         if raw is not None:
             shared.parameter_overrides[name] = cast(raw)
 
-"""
 def custom_config(model):
-    # When uncommented, this function is called to set custom
-    # model configuration.
-    # It is executed after basic parameter setup is done and 
-    # before any components are added to the model. 
+    # Nothing to add: SOCE (Orai species, gate and flux rules, releases, counts) is part of
+    # model.bngl / subsystem.py / instantiation.py / observables.py.
     pass
-"""
 
-"""
+
 def custom_init_and_run(model):
-    # When uncommented, this function is called after all the model
-    # components defined in CellBlender were added to the model.
-    # It allows to add additional model components before initialization 
-    # is done and then to customize how simulation is ran.
-    # The module parameters must be imported locally otherwise
-    # changes to shared.parameter_overrides done elsewhere won't be applied.
-    import parameters as parameters
+    # Initialize, locate each Orai's STIM sensing volume, then run in chunks of
+    # soce.SENSE_DT, setting each Orai channel's gate rates from the ER Ca near its STIM point.
+    import parameters
+    import soce
     model.initialize()
-    model.run_iterations(parameters.ITERATIONS)
+    soce.run(model, int(parameters.ITERATIONS), parameters.TIME_STEP)
     model.end_simulation()
-"""
-
