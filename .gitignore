@@ -25,3 +25,5 @@ runs/
 
 doc/
 tools/
+
+mcell_paths.env

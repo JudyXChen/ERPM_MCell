@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Long (2 s) MCell run on a Linux server, detached from the SSH session.
 #
-#   PY=/path/to/python3 MCELL_PATH=/path/to/mcell ./run_server.sh [NAME] [N_SEEDS] [PARALLEL]
+#   ./run_server.sh [NAME] [N_SEEDS] [PARALLEL]
+#
+# One-time setup on the server: create mcell_paths.env in this folder (gitignored), e.g.
+#   export PY=/home/me/Blender-4.4.3-CellBlender/4.4/python/bin/python3.11
+#   export MCELL_PATH=/home/me/Blender-4.4.3-CellBlender/4.4/extensions/system/cellblender/extensions/mcell
 #
 #   NAME      run directory runs/NAME           (default 2s_<date-time>)
 #   N_SEEDS   seeds 1..N                         (default 4)
 #   PARALLEL  seeds at the same time (cores)     (default = N_SEEDS)
-#   PY        Python that can `import mcell` (MCell 4: python3 with MCELL_PATH/lib on its path)
+#   PY          Python that can `import mcell` (from mcell_paths.env or the environment)
 #   MCELL_PATH  MCell 4 folder that contains lib/mcell.so
 #
 # Each seed simulates 2 s (1e-7 s steps) and is stopped at 50 ms if no RyR has opened by then
@@ -19,11 +23,12 @@
 # Plot (any machine with the erpm env and ../ERPM):  python tools/plot_run.py runs/NAME --smooth-ms 0.2
 set -euo pipefail
 cd "$(dirname "$0")"
+[[ -f mcell_paths.env ]] && source mcell_paths.env
 NAME=${1:-2s_$(date +%Y%m%d-%H%M)}
 N=${2:-4}
 J=${3:-$N}
-: "${PY:?set PY to the Python that can import mcell}"
-: "${MCELL_PATH:?set MCELL_PATH to the MCell 4 folder with lib/mcell.so}"
+: "${PY:?set PY in mcell_paths.env (see header)}"
+: "${MCELL_PATH:?set MCELL_PATH in mcell_paths.env (see header)}"
 export PY MCELL_PATH
 mkdir -p runs
 nohup setsid ./run_seeds.sh -n "$N" -j "$J" -t 2000 -c 50 -o "$NAME" -P > "runs/$NAME.launcher.log" 2>&1 < /dev/null &
