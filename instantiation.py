@@ -93,19 +93,19 @@ Release_Site_7_shaft = m.ReleaseSite(
     density = Bf_IC
 )
 
-# VSCC: ODE density (0.975/um^2) on the spine (head + neck + PSD) and on the shaft
+# VSCC: n_VSCC_spine by number on the spine (head + neck + PSD; SpineApparatus count), shaft by density
 Release_Site_8 = m.ReleaseSite(
     name = 'Release_Site_8',
     complex = m.Complex('VSCC_0', orientation = m.Orientation.UP),
     region = Mushroom_dendrite_spine,
-    density = VSCC_density
+    number_to_release = n_VSCC_spine
 )
 
 Release_Site_8_shaft = m.ReleaseSite(
     name = 'Release_Site_8_shaft',
     complex = m.Complex('VSCC_0', orientation = m.Orientation.UP),
     region = Mushroom_dendrite_cylinder_receptors,
-    density = VSCC_density
+    density = VSCC_density_shaft
 )
 
 Release_Site_9 = m.ReleaseSite(

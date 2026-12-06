@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Long (2 s) MCell run on a Linux server, detached from the SSH session.
+# Long (2 s) MCell run on a Linux server, detached from the SSH session (in tmux if installed, else nohup).
 #
 #   ./run_server.sh [NAME] [N_SEEDS] [PARALLEL]
 #
@@ -17,7 +17,8 @@
 # (no ER release, so nothing to recover from; see soce.py). Seeds with an opening keep running;
 # expect ~6-7 min wall time per simulated ms per seed (~5 h to the 50 ms check, ~9 days for 2 s).
 #
-# Watch:   tail -f runs/NAME/logs/seed_1.log        (progress line every 10 ms simulated)
+# Watch:   tmux attach -t NAME   (live launcher output; detach again with Ctrl-b d; list sessions: tmux ls)
+#          tail -f runs/NAME/logs/seed_1.log        (progress line every 10 ms simulated)
 #          cat runs/NAME/run_info.txt              (per-seed status when done)
 # Stop one seed and keep its data:  touch runs/NAME/STOP_<seed>     (all seeds: touch runs/NAME/STOP)
 # Plot (any machine with the erpm env and ../ERPM):  python tools/plot_run.py runs/NAME --smooth-ms 0.2
@@ -31,5 +32,12 @@ J=${3:-$N}
 : "${MCELL_PATH:?set MCELL_PATH in mcell_paths.env (see header)}"
 export PY MCELL_PATH
 mkdir -p runs
-nohup setsid ./run_seeds.sh -n "$N" -j "$J" -t 2000 -c 50 -o "$NAME" -P > "runs/$NAME.launcher.log" 2>&1 < /dev/null &
-echo "started runs/$NAME (pid $!); launcher output: runs/$NAME.launcher.log"
+CMD="./run_seeds.sh -n $N -j $J -t 2000 -c 50 -o $NAME -P 2>&1 | tee runs/$NAME.launcher.log"
+if command -v tmux >/dev/null; then
+    SESSION=${NAME//[.:]/_}                       # tmux session names cannot contain . or :
+    tmux new-session -d -s "$SESSION" "$CMD; echo; echo 'run finished; press Enter to close'; read"
+    echo "started runs/$NAME in tmux session '$SESSION': attach with  tmux attach -t $SESSION  (detach: Ctrl-b d)"
+else
+    nohup setsid bash -c "$CMD" > /dev/null 2>&1 < /dev/null &
+    echo "started runs/$NAME (pid $!, no tmux: nohup); launcher output: runs/$NAME.launcher.log"
+fi
