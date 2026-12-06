@@ -159,25 +159,80 @@ class StimSensor:
 
 
 # ---- run loop (replaces model.run_iterations) ----
+#
+# Environment switches for long runs:
+#   MCELL_RYR_CHECK_MS=50   stop at 50 ms if fewer than MCELL_RYR_CHECK_MIN (default 1) RyR openings
+#                           (cumulative C -> O and CI -> OI, count RyR_opening_World) have happened.
+#                           Without an opening the ER stays near rest and there is no recovery to
+#                           follow. 50 ms: in the ODE (1000 glutamate) the open RyR count peaks at 31 ms
+#                           and 99% of openings occur by 50 ms. 0 (default) = no check.
+#                           A stopped seed writes react_data/seed_N/STOPPED_no_RyR.txt.
+#   MCELL_PROGRESS_MS=10    print t, open RyR, RyR openings, ER and cytosol Ca ions every 10 ms (log).
+# Stopping by hand: create a file STOP_<seed> (one seed) or STOP (all seeds) in the run directory. The
+# seed ends at its next chunk (<= 1 ms) and writes its counts normally; killing the process instead can
+# lose buffered count output.
+
+RYR_CHECK_MS = float(os.environ.get('MCELL_RYR_CHECK_MS', '0'))
+RYR_CHECK_MIN = float(os.environ.get('MCELL_RYR_CHECK_MIN', '1'))
+PROGRESS_MS = float(os.environ.get('MCELL_PROGRESS_MS', '10'))
+
+
+def _count(model, name):
+    return model.find_count(name).get_current_value()
+
+
+def _stop(reason, t):
+    out = './react_data/seed_' + str(P.SEED).zfill(5) + '/'
+    os.makedirs(out, exist_ok=True)
+    with open(out + 'STOPPED_' + reason + '.txt', 'w') as fh:
+        fh.write('stopped at %.6f s (%s)\n' % (t, reason))
+    print('stopping at %.1f ms: %s' % (t * 1e3, reason), flush=True)
+
 
 def run(model, iterations, time_step):
-    """Run the simulation, updating the Orai gates from the STIM sensor every SENSE_DT."""
+    """Run the simulation in chunks: update the Orai gates from the STIM sensor every SENSE_DT
+    (SOCE on), check for RyR openings at RYR_CHECK_MS, print progress, honour STOP files."""
     if not ENABLED:
         for k in range(int(P.N_Orai)):
             model.find_reaction_rule('rxn_Orai_open_%d' % k).fwd_rate = 0.0
         print('SOCE: disabled (MCELL_SOCE=0), Orai stay closed')
-        model.run_iterations(iterations)
-        return
+
+    def its(ms):
+        return int(round(ms * 1e-3 / time_step)) if ms > 0 else 0
+    check_it, prog_it = its(RYR_CHECK_MS), its(PROGRESS_MS)
+    checked = check_it <= 0 or check_it >= iterations
+    next_prog = prog_it
+    stop_files = ('STOP', 'STOP_%d' % P.SEED)
 
     model.run_iterations(1)          # release sites fire during iteration 0
-    sensor = StimSensor(model)
+    sensor = StimSensor(model) if ENABLED else None
     chunk = max(1, int(round(SENSE_DT / time_step)))
     done = 1
     while done < iterations:
-        sensor.update(model, done * time_step)
+        if sensor:
+            sensor.update(model, done * time_step)
         n = min(chunk, iterations - done)
+        if not checked:
+            n = min(n, check_it - done)
         model.run_iterations(n)
         done += n
-        if len(sensor.log) % 10 == 0:
+        t = done * time_step
+        if prog_it and done >= next_prog:
+            next_prog += prog_it
+            print('t %.1f ms  RyR_O %d  RyR openings %d  Ca_ER %d  Ca_cyt %d' % (
+                t * 1e3, _count(model, 'RyR_O_World'), _count(model, 'RyR_opening_World'),
+                _count(model, 'Ca2_ER_SA'), _count(model, 'Ca2_World')), flush=True)
+        if not checked and done >= check_it:
+            checked = True
+            nopen = _count(model, 'RyR_opening_World')
+            print('RyR check at %.1f ms: %d openings (need %d)' % (t * 1e3, nopen, RYR_CHECK_MIN), flush=True)
+            if nopen < RYR_CHECK_MIN:
+                _stop('no_RyR', t)
+                break
+        if any(os.path.exists(f) for f in stop_files):
+            _stop('by_hand', t)
+            break
+        if sensor and len(sensor.log) % 10 == 0:
             sensor.write_log()
-    sensor.write_log()
+    if sensor:
+        sensor.write_log()

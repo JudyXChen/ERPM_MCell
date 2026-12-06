@@ -144,12 +144,8 @@ unnamed_reaction_rule_33 = m.ReactionRule(
     variable_rate = k_U_rate
 )
 
-rxn_SERCA_leak = m.ReactionRule(
-    name = 'rxn_SERCA_leak',
-    reactants = [ m.Complex('Ca2_ER@IN', compartment_name = 'IN'), m.Complex('SA_membrane') ],
-    products = [ m.Complex('Ca2@OUT', compartment_name = 'OUT') ],
-    fwd_rate = k_SERCA_leak
-)
+# rxn_SERCA_leak (Ca2_ER@IN + SA_membrane surface class, k 0.1608) removed 5 Dec 2026: it never fired.
+# The ER leak is now carried by SERCA (model.bngl rxn_SERCA_leak_*).
 
 # ---- create subsystem object and add components ----
 
@@ -174,7 +170,6 @@ subsystem.add_reaction_rule(unnamed_reaction_rule_30)
 subsystem.add_reaction_rule(unnamed_reaction_rule_31)
 subsystem.add_reaction_rule(unnamed_reaction_rule_32)
 subsystem.add_reaction_rule(unnamed_reaction_rule_33)
-subsystem.add_reaction_rule(rxn_SERCA_leak)
 
 # load subsystem information from bngl file
 subsystem.load_bngl_molecule_types_and_reaction_rules(os.path.join(MODEL_PATH, 'model.bngl'), shared.parameter_overrides)

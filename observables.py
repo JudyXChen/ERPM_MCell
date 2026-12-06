@@ -329,7 +329,9 @@ count_RyR_flux_net_World = m.Count(
 # scope via 'from subsystem import *', so no lookup is needed.
 count_SERCA_leak_World = m.Count(
     name = 'SERCA_leak_World',
-    expression = m.CountTerm(reaction_rule = rxn_SERCA_leak),
+    expression = sum((m.CountTerm(reaction_rule = subsystem.find_reaction_rule('rxn_SERCA_leak_' + _s))
+                      for _s in ('x', 'x1', 'x2', 'y', 'y1', 'y2')[1:]),
+                     m.CountTerm(reaction_rule = subsystem.find_reaction_rule('rxn_SERCA_leak_x'))),
     file_name = './react_data/seed_' + str(SEED).zfill(5) + '/SERCA_leak_World.dat',
     every_n_timesteps = 1e-6/1e-8
 )
@@ -393,6 +395,15 @@ observables.add_count(count_RyR_flux_f_World)
 observables.add_count(count_RyR_flux_r_World)
 observables.add_count(count_RyR_flux_net_World)
 observables.add_count(count_SERCA_leak_World)
+
+# Cumulative RyR openings (C -> O and CI -> OI); read by soce.run for the early-stop check.
+observables.add_count(m.Count(
+    name = 'RyR_opening_World',
+    expression = m.CountTerm(reaction_rule = subsystem.find_reaction_rule('rxn_RyR_open'))
+                 + m.CountTerm(reaction_rule = subsystem.find_reaction_rule('rxn_RyR_open_I')),
+    file_name = './react_data/seed_' + str(SEED).zfill(5) + '/RyR_opening_World.dat',
+    every_n_timesteps = 1e-6/1e-8
+))
 observables.add_count(count_rxn_SERCA_y2y1f_World)
 observables.add_count(count_rxn_SERCA_y2y1r_World)
 observables.add_count(count_rxn_SERCA_y1y0f_World)

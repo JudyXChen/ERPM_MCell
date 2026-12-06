@@ -84,19 +84,28 @@ Release_Site_7 = m.ReleaseSite(
     density = Bf_IC
 )
 
-# VSCC: a fixed 14 on the spine (head + neck + PSD), and the same density (5.57/um^2) on the shaft
+# 5 Dec 2026: fixed buffer also on the shaft PM (same 4791/um^2), so the whole PM carries Bf as in the ODE
+# (Bf_total = 4791/um^2 x A_PM). SpineApparatus/Maria place it on the spine PM only.
+Release_Site_7_shaft = m.ReleaseSite(
+    name = 'Release_Site_7_shaft',
+    complex = m.Complex('Bf', orientation = m.Orientation.UP),
+    region = Mushroom_dendrite_cylinder_receptors,
+    density = Bf_IC
+)
+
+# VSCC: ODE density (0.975/um^2) on the spine (head + neck + PSD) and on the shaft
 Release_Site_8 = m.ReleaseSite(
     name = 'Release_Site_8',
     complex = m.Complex('VSCC_0', orientation = m.Orientation.UP),
     region = Mushroom_dendrite_spine,
-    number_to_release = n_VSCC_spine
+    density = VSCC_density
 )
 
 Release_Site_8_shaft = m.ReleaseSite(
     name = 'Release_Site_8_shaft',
     complex = m.Complex('VSCC_0', orientation = m.Orientation.UP),
     region = Mushroom_dendrite_cylinder_receptors,
-    density = VSCC_density_shaft
+    density = VSCC_density
 )
 
 Release_Site_9 = m.ReleaseSite(
@@ -198,7 +207,8 @@ Release_Site_23 = m.ReleaseSite(
 Release_Site_22 = m.ReleaseSite(
     name = 'Release_Site_22',
     complex = m.Complex('IP3R(s1~000,s2~000,s3~000)', orientation = m.Orientation.UP),
-    region = SA,
+    region = SA - SA_Spine_SA,   # 5 Dec 2026: shaft ER only, as SpineApparatus IP3R_dendrite (its published Fig 6
+                                 # variant) and Means 2006 / Sharp 1993; was SA (homogeneous, 67 channels; now ~48)
     density = IP3R_density
 )
 
@@ -234,6 +244,7 @@ instantiation.add_release_site(Release_Site_4)
 instantiation.add_release_site(Release_Site_5)
 instantiation.add_release_site(Release_Site_6)
 instantiation.add_release_site(Release_Site_7)
+instantiation.add_release_site(Release_Site_7_shaft)
 instantiation.add_release_site(Release_Site_8)
 instantiation.add_release_site(Release_Site_8_shaft)
 instantiation.add_release_site(Release_Site_9)
