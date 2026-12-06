@@ -140,7 +140,7 @@ begin parameters
 
     n_AMPAR 278
 
-    n_glu 500
+    n_glu 1000   # glutamate molecules released at t = 0 (was 500; raised so more NMDAR bind 2 Glu)
 
     # --- kept from the MCell model, not generated
     IP3R_density 26.389

@@ -22,3 +22,6 @@ results/
 
 # run directories (frozen model copy + outputs)
 runs/
+
+doc/
+tools/
