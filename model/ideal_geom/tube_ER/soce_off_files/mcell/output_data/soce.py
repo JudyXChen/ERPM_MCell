@@ -1,13 +1,17 @@
 # SOCE: STIM sensing as a local boundary condition on the Orai channels.
 #
-# The SOCE reactions are part of the model like every other pathway:
-#   model.bngl        Orai(id~k, s~C~O) and one gate rule pair per channel (generated SOCE blocks)
-#                         rxn_Orai_open_k:  Orai(id~k,s~C) -> Orai(id~k,s~O)   k_open,k  = f_k / tau_STIM1
-#                         rxn_Orai_close_k: Orai(id~k,s~O) -> Orai(id~k,s~C)   k_close,k = (1 - f_k) / tau_STIM1
-#                     with f = 1 / (1 + (Ca_ER / K_STIM1)^4); the BNGL rates are the t = 0 values.
-#   subsystem.py      rxn_Orai_flux: Orai(s~O) -> Orai(s~O) + Ca2@IN, rate orai_flux_scaled (parameters.py)
-#   instantiation.py  one release site per channel, at a random non-PSD PM position, gate closed
-#   observables.py    Orai_open_World, Orai_flux_World
+# This file is a CellBlender internal text (Scripting > MCell4 Scripts), exported next to
+# customization.py, which calls run() below in place of model.run_iterations.
+#
+# The SOCE reactions are part of the scene like every other pathway:
+#   Orai(id~k, s~C~O) and one gate rule pair per channel
+#       rxn_Orai_open_k:  Orai(id~k,s~C) -> Orai(id~k,s~O)   k_open,k  = f_k / tau_STIM1
+#       rxn_Orai_close_k: Orai(id~k,s~O) -> Orai(id~k,s~C)   k_close,k = (1 - f_k) / tau_STIM1
+#   with f = 1 / (1 + (Ca_ER / K_STIM1)^4); the scene's rates are the t = 0 values
+#   (SOCE_on * k_Orai_open0, k_Orai_close0).
+#   rxn_Orai_flux: Orai(s~O) -> Orai(s~O) + Ca2@IN, a rate table vs time (V_m-driven)
+#   one release site per channel (Release_Site_Orai_k), at a random non-PSD PM position, gate closed
+#   counts Orai_open_World, Orai_flux_World
 #
 # This file is the STIM part, which BNGL cannot express: every sensing window dt_w it counts the
 # ER Ca ions near each channel's STIM point and sets that channel's two gate rates. The mean
@@ -19,11 +23,11 @@
 # number of Ca2_ER ions within l of the STIM point divided by the ER volume inside that ball
 # (computed once, by Monte Carlo against the ER mesh).
 #
-# Environment switches:
-#   MCELL_SOCE=0                     Orai stay closed (control)
-#   MCELL_SOCE_SENSE=local|global    global = whole-ER concentration for every channel (ODE-like)
-#   MCELL_SOCE_DT=1e-3               sensing window (s); sets the update period and l
-#   MCELL_SOCE_RADIUS=               override l (um)
+# Settings are named parameters of the scene (CellBlender Model Parameters):
+#   SOCE_on             1, or 0 for the control: Orai stay closed (scene soce_off)
+#   SOCE_sense_global   0 = local sensing; 1 = whole-ER concentration for every channel (ODE-like)
+#   SOCE_sense_dt       sensing window (s, default 1e-3); sets the update period and l
+#   SOCE_sense_radius   l (um); 0 = sqrt(2 D_Ca2_ER SOCE_sense_dt)
 #
 # Output (react_data/seed_N/): soce_sites.json (channel and STIM positions, sensing volumes),
 # soce_sensor.csv (sensed Ca_ER and f per channel, every window).
@@ -39,11 +43,11 @@ import parameters as P
 
 # ---- settings ----
 
-ENABLED = os.environ.get('MCELL_SOCE', '1') != '0'
-SENSE = os.environ.get('MCELL_SOCE_SENSE', 'local')
-SENSE_DT = float(os.environ.get('MCELL_SOCE_DT', '1e-3'))
-D_ER_UM2_S = 2.2e-6 * 1e8           # Ca2_ER diffusion constant (subsystem.py), cm^2/s -> um^2/s
-SENSE_RADIUS = float(os.environ.get('MCELL_SOCE_RADIUS', 0)) or math.sqrt(2.0 * D_ER_UM2_S * SENSE_DT)
+ENABLED = P.SOCE_on != 0
+SENSE = 'global' if P.SOCE_sense_global else 'local'
+SENSE_DT = float(P.SOCE_sense_dt)
+D_ER_UM2_S = P.D_Ca2_ER * 1e8       # Ca2_ER diffusion constant, cm^2/s -> um^2/s
+SENSE_RADIUS = float(P.SOCE_sense_radius) or math.sqrt(2.0 * D_ER_UM2_S * SENSE_DT)
 MOLECULES_TO_M = 1.0 / (P.N_A * 1e-15)  # ions per um^3 -> mol/L
 
 
@@ -172,13 +176,36 @@ class StimSensor:
 # seed ends at its next chunk (<= 1 ms) and writes its counts normally; killing the process instead can
 # lose buffered count output.
 
+#   MCELL_SNAP_MS=5         every 5 ms (and at t = 0) save the position of every free Ca2 and Ca2_ER
+#                           ion to react_data/seed_N/snapshots/t_<ms>.npz (float16 x, y, z in um; about
+#                           60-100 KB a frame, ~30 MB per seed for 2 s). For spatial profiles along the
+#                           dendrite (tools/plot_profile.py). 0 = off.
+
 RYR_CHECK_MS = float(os.environ.get('MCELL_RYR_CHECK_MS', '0'))
 RYR_CHECK_MIN = float(os.environ.get('MCELL_RYR_CHECK_MIN', '1'))
 PROGRESS_MS = float(os.environ.get('MCELL_PROGRESS_MS', '10'))
+SNAP_MS = float(os.environ.get('MCELL_SNAP_MS', '5'))
+SNAP_SPECIES = ('Ca2', 'Ca2_ER')
 
 
 def _count(model, name):
     return model.find_count(name).get_current_value()
+
+
+def _positions(model, species):
+    xyz = []
+    for mid in model.get_molecule_ids(pattern = m.Complex(species)):
+        mol = model.get_molecule(mid)   # keep the reference: pos3d of a temporary reads back empty
+        xyz.append(list(mol.pos3d))
+    return np.array(xyz, np.float32).reshape(-1, 3)
+
+
+def _snapshot(model, t):
+    """Positions (um) of every free Ca2 and Ca2_ER ion at time t (s)."""
+    out = './react_data/seed_' + str(P.SEED).zfill(5) + '/snapshots/'
+    os.makedirs(out, exist_ok=True)
+    arrays = {sp: _positions(model, sp).astype(np.float16) for sp in SNAP_SPECIES}   # pos3d is in um
+    np.savez_compressed(out + 't_%09.3f.npz' % (t * 1e3), t = t, **arrays)
 
 
 def _stop(reason, t):
@@ -195,7 +222,7 @@ def run(model, iterations, time_step):
     if not ENABLED:
         for k in range(int(P.N_Orai)):
             model.find_reaction_rule('rxn_Orai_open_%d' % k).fwd_rate = 0.0
-        print('SOCE: disabled (MCELL_SOCE=0), Orai stay closed')
+        print('SOCE: disabled (SOCE_on = 0), Orai stay closed')
 
     def its(ms):
         return int(round(ms * 1e-3 / time_step)) if ms > 0 else 0
@@ -203,20 +230,32 @@ def run(model, iterations, time_step):
     checked = check_it <= 0 or check_it >= iterations
     next_prog = prog_it
     stop_files = ('STOP', 'STOP_%d' % P.SEED)
+    snap_it = its(SNAP_MS)
 
     model.run_iterations(1)          # release sites fire during iteration 0
     sensor = StimSensor(model) if ENABLED else None
+    if snap_it:
+        _snapshot(model, 0.0)
+        print('Ca snapshots every %g ms in react_data/seed_%05d/snapshots/' % (SNAP_MS, P.SEED), flush=True)
     chunk = max(1, int(round(SENSE_DT / time_step)))
     done = 1
+    next_sense = 1                   # sensor updates at iterations 1, 1 + chunk, ... (as before)
+    next_snap = snap_it if snap_it else iterations + 1
     while done < iterations:
-        if sensor:
+        if sensor and done >= next_sense:
             sensor.update(model, done * time_step)
-        n = min(chunk, iterations - done)
+            next_sense += chunk
+            if len(sensor.log) % 10 == 0:
+                sensor.write_log()
+        n = min(chunk, iterations - done, next_sense - done if sensor else chunk, next_snap - done)
         if not checked:
             n = min(n, check_it - done)
         model.run_iterations(n)
         done += n
         t = done * time_step
+        if done >= next_snap:
+            _snapshot(model, t)
+            next_snap += snap_it
         if prog_it and done >= next_prog:
             next_prog += prog_it
             print('t %.1f ms  RyR_O %d  RyR openings %d  Ca_ER %d  Ca_cyt %d' % (
@@ -232,7 +271,5 @@ def run(model, iterations, time_step):
         if any(os.path.exists(f) for f in stop_files):
             _stop('by_hand', t)
             break
-        if sensor and len(sensor.log) % 10 == 0:
-            sensor.write_log()
     if sensor:
         sensor.write_log()

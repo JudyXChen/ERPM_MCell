@@ -17,9 +17,8 @@ def custom_argparse_and_parameters():
     #   * preserves the default optional "-seed N" command-line argument
     #   * additionally allows ITERATIONS / TIME_STEP / SEED to be overridden
     #     via environment variables MCELL_ITERATIONS / MCELL_TIME_STEP /
-    #     MCELL_SEED. This lets us run a short validation (e.g.
-    #     MCELL_ITERATIONS=350000) without editing parameters.py, leaving the
-    #     1 s production config (1e-7 step, 10,000,000 iterations) untouched.
+    #     MCELL_SEED. run_seeds.sh sets the run length this way (-t, -d); the
+    #     scene's own setting (Initialization panel) is 100 ms at 1e-7 s.
     import sys
     import os
 
@@ -40,7 +39,7 @@ def custom_argparse_and_parameters():
 
 def custom_config(model):
     # Nothing to add: SOCE (Orai species, gate and flux rules, releases, counts) is part of
-    # model.bngl / subsystem.py / instantiation.py / observables.py.
+    # the scene like every other pathway.
     pass
 
 

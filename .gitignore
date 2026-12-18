@@ -5,10 +5,14 @@ logs/
 reports/
 *.dat
 
-# CellBlender export artifacts (regenerated, not inputs)
+# CellBlender export artifacts. Each scene's model/**/<scene>_files/mcell/output_data/ is tracked,
+# including its Scene.data_model.json, except react_data/ and viz_data/ (above) and the export marker.
 Scene.data_model.json
+!/model/**/Scene.data_model.json
 data_layout.json*
 start_time.txt
+*.main.mdl
+*.blend1
 
 # Python
 __pycache__/
@@ -20,10 +24,13 @@ results/
 # macOS
 .DS_Store
 
-# run directories (frozen model copy + outputs)
+# run directories (outputs)
 runs/
 
 doc/
 tools/
 
 mcell_paths.env
+
+# retired files (local only)
+archive/
