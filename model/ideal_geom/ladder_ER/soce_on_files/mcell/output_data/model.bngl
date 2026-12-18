@@ -1,0 +1,696 @@
+# WARNING: This is an automatically generated file and will be overwritten
+#          by CellBlender on the next model export.
+
+# File uses standard MCell units for bimolecular reactions (M^-1*s^-1 and um^2*N^-1*s^-1).
+# When used with MCell, global option Model.config.use_bng_units must be set to False.
+# WARNING: Simulation with BioNetGen won't produce correct results because BioNetGen uses different units than MCell.
+
+begin parameters
+    # 1 = SOCE on; 0 = control: Orai stay closed (open rate 0; soce.py skips the STIM sensor)
+    SOCE_on 1
+
+    Ca_cyto_IC 1e-7
+
+    Ca_ER_IC 150e-6
+
+    Ca_ECS_IC 0
+
+    Bf_IC 4791
+
+    Bm_IC 2e-5
+
+    n_NMDAR 35
+
+    NMDAR_IC 150
+
+    PMCA_IC_HEAD 998
+
+    PMCA_IC_NECK 998
+
+    NCX_IC_HEAD 142
+
+    NCX_IC_NECK 142
+
+    k_CaBm_f 1e6
+
+    k_CaBm_r 1
+
+    k_Ca_N 50
+
+    k_Ca_Bf_f 1e6
+
+    k_Ca_Bf_r 2
+
+    k_PMCA_1 1.5e8
+
+    k_PMCA_2 15
+
+    k_PMCA_3 12
+
+    k_NCX_1 3e8
+
+    k_NCX_2 300
+
+    k_NCX_3 600
+
+    k_C0C1 2e7
+
+    k_C1C0 11
+
+    k_C1C2 1e7
+
+    k_C2C1 22
+
+    k_C20 93
+
+    k_0C2 183.2
+
+    k_C20b 97
+
+    k_0C2b 574
+
+    k_C2D 16.8
+
+    k_DC2 3.6
+
+    k_AMPAR_C0C1 9.18e6
+
+    k_AMPAR_C1C0 8520
+
+    k_AMPAR_C1C2 5.68e7
+
+    k_AMPAR_C2C1 6520
+
+    k_AMPAR_C20 8480
+
+    k_AMPAR_0C2 1800
+
+    k_AMPAR_C3C4 2.54e6
+
+    k_AMPAR_C4C3 91.4
+
+    k_AMPAR_C1C3 5780
+
+    k_AMPAR_C3C1 78.4
+
+    k_AMPAR_C2C4 344
+
+    k_AMPAR_C4C2 1.45
+
+    k_AMPAR_0C5 35.4
+
+    k_AMPAR_C50 8
+
+    k_AMPAR_C4C5 33.6
+
+    k_AMPAR_C5C4 380.8
+
+    AMPAR_IC 1200
+
+    n_AMPAR 278
+
+    # glutamate molecules released at t = 0 (was 500; raised so more NMDAR bind 2 Glu)
+    n_glu 1000
+
+    # kept from the MCell model, not generated
+    IP3R_density 26.389
+
+    # cm^2/s. Gq_GTP must diffuse: MCell only tests surface-surface reactions (R8, R10) when one partner moves
+    D_Gq 0.5e-8 # units: cm^2/s
+
+    # VSCC (7 Dec 2026): SpineApparatus density 2/um^2 on spine and shaft (~30 total). Spine (head + neck + PSD, 2.513 um^2): 5 = 2/um^2 x 2.513, placed by number so no seed has an empty spine. Shaft (cylinder_receptors, 12.52 um^2): 2/um^2 by density (~25). SpineApparatus itself had no shaft VSCC. History: 3 Dec 14 spine + 5.5714/um^2 shaft (83 total, runaway CICR); 5 Dec 0.975/um^2 random on spine and shaft (~15 total, ~2.4 expected on the spine, ~8% of seeds none).
+    n_VSCC_spine 5
+
+    VSCC_density_shaft 2.0
+
+    # cm^2/s = 0.01 um^2/s. Nonzero only to avoid an MCell 4.1 bug: an immobile (D = 0) surface molecule that is a reactant of a surface-surface rule (Gq_GTP + PLC_Ca) fires its unimolecular rules ~50x too fast (R15, kr9); any D > 0 restores the correct rate
+    D_PLC 1e-10 # units: cm^2/s
+
+    # geometry used for the balance (from geometry/geometry_summary.json)
+    A_PM_noPSD_um2 14.820616536236061
+
+    V_cyto_um3 3.295195474855692
+
+    # IP3 (ODE R16; IP3_basal)
+    IP3_IC 1.5e-08
+
+    k_IP3_degrade 1.25
+
+    # IP3R kinetics (ODE ip3r.py); density kept at the MCell value below
+    a1_IP3R 400000000.0
+
+    b1_IP3R 52.0
+
+    a2_IP3R 200000.0
+
+    b2_IP3R 0.21
+
+    a3_IP3R 400000000.0
+
+    b3_IP3R 377.36
+
+    a4_IP3R 200000.0
+
+    b4_IP3R 0.0289
+
+    a5_IP3R 20000000.0
+
+    b5_IP3R 1.6468
+
+    k_IP3R_Ca_flux 119000000.0
+
+    # RyR kinetics (ODE ryr.py)
+    k_AB 30000000.0
+
+    k_AU 333.0
+
+    k_IO 250000.0
+
+    k_IC 450000.0
+
+    k_IU 1.0
+
+    alpha 650.0
+
+    beta 60.0
+
+    gamma 5.0
+
+    delta 75.0
+
+    delta1 600.0
+
+    k_FluxRyR 1090000000.0
+
+    RyR_density 46.72897196261682
+
+    # mGluR binding (ODE mG_bind1/2)
+    k_mG_f 100000000.0
+
+    k_mG_b 7.85
+
+    k_GG_f 2000000.0
+
+    k_GG_b 15.7
+
+    mGluR_density 584.6218136230673
+
+    # Gq (implicit GDP pool): activation per bound receptor = k_act*Gq_tot/rho_mGluR
+    k_Gq_act1 22.19999999573406
+
+    k_Gq_act2 22.19999999573406
+
+    k_Gq_off 0.15
+
+    # PLC (ODE R8-R13); surface-surface in um^2/N/s, Ca binding in M^-1 s^-1
+    kf8 0.042
+
+    kr8 1.0
+
+    kf9 4180.0
+
+    kr9 0.0167
+
+    kf10 0.042
+
+    kr10 1.0
+
+    kf11 4180.0
+
+    kr11 0.0167
+
+    kf12 6.0
+
+    kf13 6.0
+
+    PLC_density 116.86864465803036
+
+    PLC_Ca_fraction 0.02441874050706858
+
+    # IP3 production: R14 = kcat14*PIP2/(Km14+PIP2); R15 re-balanced for this geometry
+    k_R14 8.596604341285193
+
+    k_R15 0.8797227418742912
+
+    # k_R15 in the ODE geometry would be 0.578704 s^-1 PM leaks (ODE scripts/calibrate_rest.py)
+    k_PMCA_leak 7.0477965686670565
+
+    k_NCX_leak 21.143389706001166
+
+    # SERCA (ODE serca.py: SERCA2b s/g refit; ER-side binding in M^-1 s^-1) at N_SERCA/A_ER
+    SERCA_IC 1000.0
+
+    k_SERCA_x0x1 200000000.0
+
+    k_SERCA_x1x0 11.7678
+
+    k_SERCA_x1x2 100000000.0
+
+    k_SERCA_x2x1 23.5356
+
+    k_SERCA_x2y2 7.7375
+
+    k_SERCA_y2x2 12.509
+
+    k_SERCA_y2y1 60.04
+
+    k_SERCA_y1y2 100000.0
+
+    k_SERCA_y1y0 30.02
+
+    k_SERCA_y0y1 200000.0
+
+    k_SERCA_y0x0 5.15834
+
+    k_SERCA_x0y0 0.015475
+
+    # ER leak carried by each SERCA molecule: SERCA + Ca2_ER -> SERCA + Ca2, so the total is first order in ER Ca. k = k_S_leak_gq * N_A * V_ER / N_SERCA (ODE geometry), i.e. the same leak per pump as the ODE
+    k_SERCA_leak_M 7019.366883980281
+
+    # VSCC step 1 (V_m(t) is recovered from its table: rate = alpha1*exp(V/Vc1))
+    VSCC_alpha1 8080.0
+
+    VSCC_Vc1 49.14
+
+    # SOCE (ODE soce.py). g_Orai is S per channel = conductance density / Orai density
+    Orai_density 1.392951664577239
+
+    g_Orai 3.4114608e-14
+
+    w_STIM1 1.0
+
+    K_STIM1 6e-05
+
+    tau_STIM1 0.01
+
+    Ca_ext 0.002
+
+    RT_F_mV 26.713733113566487
+
+    q_e 1.602176634e-19
+
+    N_A 6.02214076e+23
+
+    N_Orai 21
+
+    # t = 0 gate rates at the resting ER Ca: f/tau and (1-f)/tau, f = 1/(1+(Ca_ER/K_STIM1)^4)
+    k_Orai_open0 2.4960998439937616
+
+    k_Orai_close0 97.50390015600624
+
+    # Diffusion constant of Bm
+    D_Bm 2e-07 # units: cm^2/s
+
+    # Diffusion constant of Ca2
+    D_Ca2 2.2e-06 # units: cm^2/s
+
+    # Diffusion constant of Ca2_ER
+    D_Ca2_ER 2.2e-06 # units: cm^2/s
+
+    # Diffusion constant of CaBm
+    D_CaBm 2e-07 # units: cm^2/s
+
+    # Diffusion constant of IP3
+    D_IP3 2.8e-06 # units: cm^2/s
+
+    # Diffusion constant of glu
+    D_glu 2.2e-06 # units: cm^2/s
+
+    # STIM sensing: 0 = local ER Ca near each channel's STIM point; 1 = whole-ER concentration for every channel (ODE-like). Read by soce.py
+    SOCE_sense_global 0
+
+    # STIM sensing window and gate update period (soce.py)
+    SOCE_sense_dt 1e-3 # units: s
+
+    # STIM sensing radius; 0 = sqrt(2 D_Ca2_ER SOCE_sense_dt) (soce.py)
+    SOCE_sense_radius 0 # units: um
+
+end parameters
+
+begin molecule types
+    AMPAR
+    AMPAR_0
+    AMPAR_1
+    AMPAR_2
+    AMPAR_3
+    AMPAR_4
+    AMPAR_5
+    Bf
+    Bm
+    Ca2
+    Ca2_ER
+    CaBf
+    CaBm
+    Gq_GTP
+    IP3
+    IP3R(s1~0~1~10~11~100~101~110~111,s2~0~1~10~11~100~101~110~111,s3~0~1~10~11~100~101~110~111)
+    NCX
+    NCX1
+    NMDAR
+    NMDAR_0
+    NMDAR_0B
+    NMDAR_1
+    NMDAR_1B
+    NMDAR_2
+    NMDAR_2B
+    NMDAR_B
+    NMDAR_D
+    NMDAR_DB
+    Orai(id~0~1~10~11~2~3~4~5~6~7~8~9~12~13~14~15~16~17~18~19~20,s~C~O)
+    PLC
+    PLC_Ca
+    PLC_Ca_GqGTP
+    PLC_GqGTP
+    PMCA
+    PMCA1
+    RyR_C(a~0~1~2~3~4,i~0~1~2~3~4)
+    RyR_CI(a~0~1~2~3~4,i~0~1~2~3~4)
+    RyR_O(a~0~1~2~3~4,i~0~1~2~3~4)
+    RyR_OI(a~0~1~2~3~4,i~0~1~2~3~4)
+    SERCAx
+    SERCAx1
+    SERCAx2
+    SERCAy
+    SERCAy1
+    SERCAy2
+    VSCC
+    VSCC_0
+    VSCC_1
+    VSCC_2
+    VSCC_3
+    glu
+    mGluR
+    mGluR_Glu
+    mGluR_Glu2
+end molecule types
+
+begin reaction rules
+#     reaction 'rxn_VSCC' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_flux' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'unnamed_reaction_rule_8' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'unnamed_reaction_rule_9' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'unnamed_reaction_rule_10' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'unnamed_reaction_rule_11' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'unnamed_reaction_rule_20' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_NMDAR' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'unnamed_reaction_rule_29' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'unnamed_reaction_rule_30' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'unnamed_reaction_rule_31' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'unnamed_reaction_rule_32' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'unnamed_reaction_rule_33' was generated as Python code because it contains features not supported by BNGL
+    Ca2_plus_Bm_to_CaBm: Ca2 + Bm -> CaBm k_CaBm_f
+    CaBm_to_Ca2_plus_Bm: CaBm -> Ca2 + Bm k_CaBm_r
+    Ca2Null: Ca2 -> 0 k_Ca_N
+    Ca2_at_IN_plus_Bf_to_CaBf: Ca2@IN + Bf -> CaBf k_Ca_Bf_f
+    CaBf_to_Ca2_at_IN_plus_Bf: CaBf -> Ca2@IN + Bf k_Ca_Bf_r
+    Ca2_at_IN_plus_PMCA_to_PMCA1: Ca2@IN + PMCA -> PMCA1 k_PMCA_1
+    PMCA1_to_Ca2_at_IN_plus_PMCA: PMCA1 -> Ca2@IN + PMCA k_PMCA_2
+#     reaction 'rxn_PMCA' was generated as Python code because it contains features not supported by BNGL
+    rxn_PMCA_leak: PMCA -> PMCA + Ca2@IN k_PMCA_leak
+    Ca2_at_IN_plus_NCX_to_NCX1: Ca2@IN + NCX -> NCX1 k_NCX_1
+    NCX1_to_Ca2_at_IN_plus_NCX: NCX1 -> Ca2@IN + NCX k_NCX_2
+#     reaction 'rxn_NCX' was generated as Python code because it contains features not supported by BNGL
+    rxn_NCX_leak: NCX -> NCX + Ca2@IN k_NCX_leak
+    rxn_SERCA1f: SERCAx + Ca2@OUT -> SERCAx1 k_SERCA_x0x1
+    rxn_SERCA1r: SERCAx1 -> SERCAx + Ca2@OUT k_SERCA_x1x0
+    rxn_SERCA2f: SERCAx1 + Ca2@OUT -> SERCAx2 k_SERCA_x1x2
+    rxn_SERCA2r: SERCAx2 -> SERCAx1 + Ca2@OUT k_SERCA_x2x1
+#     reaction 'rxn_SERCA_x2y2f' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_SERCA_x2y2r' was generated as Python code because it contains features not supported by BNGL
+    rxn_SERCA_y2y1f: SERCAy2 -> SERCAy1 + Ca2_ER@IN k_SERCA_y2y1
+    rxn_SERCA_y2y1r: SERCAy1 + Ca2_ER@IN -> SERCAy2 k_SERCA_y1y2
+    rxn_SERCA_y1y0f: SERCAy1 -> SERCAy + Ca2_ER@IN k_SERCA_y1y0
+    rxn_SERCA_y1y0r: SERCAy + Ca2_ER@IN -> SERCAy1 k_SERCA_y0y1
+#     reaction 'SERCAy -> SERCAx' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'SERCAx -> SERCAy' was generated as Python code because it contains features not supported by BNGL
+    rxn_SERCA_leak_x: SERCAx + Ca2_ER@IN -> SERCAx + Ca2@OUT k_SERCA_leak_M
+    rxn_SERCA_leak_x1: SERCAx1 + Ca2_ER@IN -> SERCAx1 + Ca2@OUT k_SERCA_leak_M
+    rxn_SERCA_leak_x2: SERCAx2 + Ca2_ER@IN -> SERCAx2 + Ca2@OUT k_SERCA_leak_M
+    rxn_SERCA_leak_y: SERCAy + Ca2_ER@IN -> SERCAy + Ca2@OUT k_SERCA_leak_M
+    rxn_SERCA_leak_y1: SERCAy1 + Ca2_ER@IN -> SERCAy1 + Ca2@OUT k_SERCA_leak_M
+    rxn_SERCA_leak_y2: SERCAy2 + Ca2_ER@IN -> SERCAy2 + Ca2@OUT k_SERCA_leak_M
+    NMDAR_0_plus_glu_at_OUT_to_NMDAR_1: NMDAR_0 + glu@OUT -> NMDAR_1 k_C0C1
+    NMDAR_1_to_NMDAR_0_plus_glu_at_OUT: NMDAR_1 -> NMDAR_0 + glu@OUT k_C1C0
+    NMDAR_1_plus_glu_at_OUT_to_NMDAR_2: NMDAR_1 + glu@OUT -> NMDAR_2 k_C1C2
+    NMDAR_2_to_NMDAR_1_plus_glu_at_OUT: NMDAR_2 -> NMDAR_1 + glu@OUT k_C2C1
+#     reaction 'NMDAR_2 -> NMDAR' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'NMDAR -> NMDAR_2' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'NMDAR_2 -> NMDAR_D' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'NMDAR_D -> NMDAR_2' was generated as Python code because it contains features not supported by BNGL
+    NMDAR_0B_plus_glu_at_OUT_to_NMDAR_1B: NMDAR_0B + glu@OUT -> NMDAR_1B k_C0C1
+    NMDAR_1B_to_NMDAR_0B_plus_glu_at_OUT: NMDAR_1B -> NMDAR_0B + glu@OUT k_C1C0
+    NMDAR_1B_plus_glu_at_OUT_to_NMDAR_2B: NMDAR_1B + glu@OUT -> NMDAR_2B k_C1C2
+    NMDAR_2B_to_NMDAR_1B_plus_glu_at_OUT: NMDAR_2B -> NMDAR_1B + glu@OUT k_C2C1
+#     reaction 'NMDAR_2B -> NMDAR_B' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'NMDAR_B -> NMDAR_2B' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'NMDAR_2B -> NMDAR_DB' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'NMDAR_DB -> NMDAR_2B' was generated as Python code because it contains features not supported by BNGL
+    AMPAR_0_plus_glu_at_OUT_to_AMPAR_1: AMPAR_0 + glu@OUT -> AMPAR_1 k_AMPAR_C0C1
+    AMPAR_1_to_AMPAR_0_plus_glu_at_OUT: AMPAR_1 -> AMPAR_0 + glu@OUT k_AMPAR_C1C0
+    AMPAR_1_plus_glu_at_OUT_to_AMPAR_2: AMPAR_1 + glu@OUT -> AMPAR_2 k_AMPAR_C1C2
+    AMPAR_2_to_AMPAR_1_plus_glu_at_OUT: AMPAR_2 -> AMPAR_1 + glu@OUT k_AMPAR_C2C1
+#     reaction 'AMPAR_2 -> AMPAR' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'AMPAR -> AMPAR_2' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'AMPAR_1 -> AMPAR_3' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'AMPAR_3 -> AMPAR_1' was generated as Python code because it contains features not supported by BNGL
+    AMPAR_3_plus_glu_at_OUT_to_AMPAR_4: AMPAR_3 + glu@OUT -> AMPAR_4 k_AMPAR_C3C4
+    AMPAR_4_to_AMPAR_3_plus_glu_at_OUT: AMPAR_4 -> AMPAR_3 + glu@OUT k_AMPAR_C4C3
+#     reaction 'AMPAR_2 -> AMPAR_4' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'AMPAR_4 -> AMPAR_2' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'AMPAR_4 -> AMPAR_5' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'AMPAR_5 -> AMPAR_4' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'AMPAR_5 -> AMPAR' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'AMPAR -> AMPAR_5' was generated as Python code because it contains features not supported by BNGL
+    RyR_C_a_0__plus_Ca2_at_OUT_to_RyR_C_a_1_: RyR_C(a~0) + Ca2@OUT -> RyR_C(a~1) 4*k_AB
+    RyR_C_a_1__to_RyR_C_a_0__plus_Ca2_at_OUT: RyR_C(a~1) -> RyR_C(a~0) + Ca2@OUT 1*k_AU
+    RyR_C_a_1__plus_Ca2_at_OUT_to_RyR_C_a_2_: RyR_C(a~1) + Ca2@OUT -> RyR_C(a~2) 3*k_AB
+    RyR_C_a_2__to_RyR_C_a_1__plus_Ca2_at_OUT: RyR_C(a~2) -> RyR_C(a~1) + Ca2@OUT 2*k_AU
+    RyR_C_a_2__plus_Ca2_at_OUT_to_RyR_C_a_3_: RyR_C(a~2) + Ca2@OUT -> RyR_C(a~3) 2*k_AB
+    RyR_C_a_3__to_RyR_C_a_2__plus_Ca2_at_OUT: RyR_C(a~3) -> RyR_C(a~2) + Ca2@OUT 3*k_AU
+    RyR_C_a_3__plus_Ca2_at_OUT_to_RyR_C_a_4_: RyR_C(a~3) + Ca2@OUT -> RyR_C(a~4) 1*k_AB
+    RyR_C_a_4__to_RyR_C_a_3__plus_Ca2_at_OUT: RyR_C(a~4) -> RyR_C(a~3) + Ca2@OUT 4*k_AU
+    RyR_C_i_0__plus_Ca2_at_OUT_to_RyR_C_i_1_: RyR_C(i~0) + Ca2@OUT -> RyR_C(i~1) 4*k_IC
+    RyR_C_i_1__to_RyR_C_i_0__plus_Ca2_at_OUT: RyR_C(i~1) -> RyR_C(i~0) + Ca2@OUT 1*k_IU
+    RyR_C_i_1__plus_Ca2_at_OUT_to_RyR_C_i_2_: RyR_C(i~1) + Ca2@OUT -> RyR_C(i~2) 3*k_IC
+    RyR_C_i_2__to_RyR_C_i_1__plus_Ca2_at_OUT: RyR_C(i~2) -> RyR_C(i~1) + Ca2@OUT 2*k_IU
+    RyR_C_i_2__plus_Ca2_at_OUT_to_RyR_C_i_3_: RyR_C(i~2) + Ca2@OUT -> RyR_C(i~3) 2*k_IC
+    RyR_C_i_3__to_RyR_C_i_2__plus_Ca2_at_OUT: RyR_C(i~3) -> RyR_C(i~2) + Ca2@OUT 3*k_IU
+    RyR_C_i_3__plus_Ca2_at_OUT_to_RyR_C_i_4_: RyR_C(i~3) + Ca2@OUT -> RyR_C(i~4) 1*k_IC
+    RyR_C_i_4__to_RyR_C_i_3__plus_Ca2_at_OUT: RyR_C(i~4) -> RyR_C(i~3) + Ca2@OUT 4*k_IU
+    RyR_O_a_0__plus_Ca2_at_OUT_to_RyR_O_a_1_: RyR_O(a~0) + Ca2@OUT -> RyR_O(a~1) 4*k_AB
+    RyR_O_a_1__to_RyR_O_a_0__plus_Ca2_at_OUT: RyR_O(a~1) -> RyR_O(a~0) + Ca2@OUT 1*k_AU
+    RyR_O_a_1__plus_Ca2_at_OUT_to_RyR_O_a_2_: RyR_O(a~1) + Ca2@OUT -> RyR_O(a~2) 3*k_AB
+    RyR_O_a_2__to_RyR_O_a_1__plus_Ca2_at_OUT: RyR_O(a~2) -> RyR_O(a~1) + Ca2@OUT 2*k_AU
+    RyR_O_a_2__plus_Ca2_at_OUT_to_RyR_O_a_3_: RyR_O(a~2) + Ca2@OUT -> RyR_O(a~3) 2*k_AB
+    RyR_O_a_3__to_RyR_O_a_2__plus_Ca2_at_OUT: RyR_O(a~3) -> RyR_O(a~2) + Ca2@OUT 3*k_AU
+    RyR_O_a_3__plus_Ca2_at_OUT_to_RyR_O_a_4_: RyR_O(a~3) + Ca2@OUT -> RyR_O(a~4) 1*k_AB
+    RyR_O_a_4__to_RyR_O_a_3__plus_Ca2_at_OUT: RyR_O(a~4) -> RyR_O(a~3) + Ca2@OUT 4*k_AU
+    RyR_O_i_0__plus_Ca2_at_OUT_to_RyR_O_i_1_: RyR_O(i~0) + Ca2@OUT -> RyR_O(i~1) 4*k_IO
+    RyR_O_i_1__to_RyR_O_i_0__plus_Ca2_at_OUT: RyR_O(i~1) -> RyR_O(i~0) + Ca2@OUT 1*k_IU
+    RyR_O_i_1__plus_Ca2_at_OUT_to_RyR_O_i_2_: RyR_O(i~1) + Ca2@OUT -> RyR_O(i~2) 3*k_IO
+    RyR_O_i_2__to_RyR_O_i_1__plus_Ca2_at_OUT: RyR_O(i~2) -> RyR_O(i~1) + Ca2@OUT 2*k_IU
+    RyR_O_i_2__plus_Ca2_at_OUT_to_RyR_O_i_3_: RyR_O(i~2) + Ca2@OUT -> RyR_O(i~3) 2*k_IO
+    RyR_O_i_3__to_RyR_O_i_2__plus_Ca2_at_OUT: RyR_O(i~3) -> RyR_O(i~2) + Ca2@OUT 3*k_IU
+    RyR_O_i_3__plus_Ca2_at_OUT_to_RyR_O_i_4_: RyR_O(i~3) + Ca2@OUT -> RyR_O(i~4) 1*k_IO
+    RyR_O_i_4__to_RyR_O_i_3__plus_Ca2_at_OUT: RyR_O(i~4) -> RyR_O(i~3) + Ca2@OUT 4*k_IU
+    RyR_CI_a_0__plus_Ca2_at_OUT_to_RyR_CI_a_1_: RyR_CI(a~0) + Ca2@OUT -> RyR_CI(a~1) 4*k_AB
+    RyR_CI_a_1__to_RyR_CI_a_0__plus_Ca2_at_OUT: RyR_CI(a~1) -> RyR_CI(a~0) + Ca2@OUT 1*k_AU
+    RyR_CI_a_1__plus_Ca2_at_OUT_to_RyR_CI_a_2_: RyR_CI(a~1) + Ca2@OUT -> RyR_CI(a~2) 3*k_AB
+    RyR_CI_a_2__to_RyR_CI_a_1__plus_Ca2_at_OUT: RyR_CI(a~2) -> RyR_CI(a~1) + Ca2@OUT 2*k_AU
+    RyR_CI_a_2__plus_Ca2_at_OUT_to_RyR_CI_a_3_: RyR_CI(a~2) + Ca2@OUT -> RyR_CI(a~3) 2*k_AB
+    RyR_CI_a_3__to_RyR_CI_a_2__plus_Ca2_at_OUT: RyR_CI(a~3) -> RyR_CI(a~2) + Ca2@OUT 3*k_AU
+    RyR_CI_a_3__plus_Ca2_at_OUT_to_RyR_CI_a_4_: RyR_CI(a~3) + Ca2@OUT -> RyR_CI(a~4) 1*k_AB
+    RyR_CI_a_4__to_RyR_CI_a_3__plus_Ca2_at_OUT: RyR_CI(a~4) -> RyR_CI(a~3) + Ca2@OUT 4*k_AU
+    RyR_CI_i_0__plus_Ca2_at_OUT_to_RyR_CI_i_1_: RyR_CI(i~0) + Ca2@OUT -> RyR_CI(i~1) 4*k_IC
+    RyR_CI_i_1__to_RyR_CI_i_0__plus_Ca2_at_OUT: RyR_CI(i~1) -> RyR_CI(i~0) + Ca2@OUT 1*k_IU
+    RyR_CI_i_1__plus_Ca2_at_OUT_to_RyR_CI_i_2_: RyR_CI(i~1) + Ca2@OUT -> RyR_CI(i~2) 3*k_IC
+    RyR_CI_i_2__to_RyR_CI_i_1__plus_Ca2_at_OUT: RyR_CI(i~2) -> RyR_CI(i~1) + Ca2@OUT 2*k_IU
+    RyR_CI_i_2__plus_Ca2_at_OUT_to_RyR_CI_i_3_: RyR_CI(i~2) + Ca2@OUT -> RyR_CI(i~3) 2*k_IC
+    RyR_CI_i_3__to_RyR_CI_i_2__plus_Ca2_at_OUT: RyR_CI(i~3) -> RyR_CI(i~2) + Ca2@OUT 3*k_IU
+    RyR_CI_i_3__plus_Ca2_at_OUT_to_RyR_CI_i_4_: RyR_CI(i~3) + Ca2@OUT -> RyR_CI(i~4) 1*k_IC
+    RyR_CI_i_4__to_RyR_CI_i_3__plus_Ca2_at_OUT: RyR_CI(i~4) -> RyR_CI(i~3) + Ca2@OUT 4*k_IU
+    RyR_OI_a_0__plus_Ca2_at_OUT_to_RyR_OI_a_1_: RyR_OI(a~0) + Ca2@OUT -> RyR_OI(a~1) 4*k_AB
+    RyR_OI_a_1__to_RyR_OI_a_0__plus_Ca2_at_OUT: RyR_OI(a~1) -> RyR_OI(a~0) + Ca2@OUT 1*k_AU
+    RyR_OI_a_1__plus_Ca2_at_OUT_to_RyR_OI_a_2_: RyR_OI(a~1) + Ca2@OUT -> RyR_OI(a~2) 3*k_AB
+    RyR_OI_a_2__to_RyR_OI_a_1__plus_Ca2_at_OUT: RyR_OI(a~2) -> RyR_OI(a~1) + Ca2@OUT 2*k_AU
+    RyR_OI_a_2__plus_Ca2_at_OUT_to_RyR_OI_a_3_: RyR_OI(a~2) + Ca2@OUT -> RyR_OI(a~3) 2*k_AB
+    RyR_OI_a_3__to_RyR_OI_a_2__plus_Ca2_at_OUT: RyR_OI(a~3) -> RyR_OI(a~2) + Ca2@OUT 3*k_AU
+    RyR_OI_a_3__plus_Ca2_at_OUT_to_RyR_OI_a_4_: RyR_OI(a~3) + Ca2@OUT -> RyR_OI(a~4) 1*k_AB
+    RyR_OI_a_4__to_RyR_OI_a_3__plus_Ca2_at_OUT: RyR_OI(a~4) -> RyR_OI(a~3) + Ca2@OUT 4*k_AU
+    RyR_OI_i_0__plus_Ca2_at_OUT_to_RyR_OI_i_1_: RyR_OI(i~0) + Ca2@OUT -> RyR_OI(i~1) 4*k_IO
+    RyR_OI_i_1__to_RyR_OI_i_0__plus_Ca2_at_OUT: RyR_OI(i~1) -> RyR_OI(i~0) + Ca2@OUT 1*k_IU
+    RyR_OI_i_1__plus_Ca2_at_OUT_to_RyR_OI_i_2_: RyR_OI(i~1) + Ca2@OUT -> RyR_OI(i~2) 3*k_IO
+    RyR_OI_i_2__to_RyR_OI_i_1__plus_Ca2_at_OUT: RyR_OI(i~2) -> RyR_OI(i~1) + Ca2@OUT 2*k_IU
+    RyR_OI_i_2__plus_Ca2_at_OUT_to_RyR_OI_i_3_: RyR_OI(i~2) + Ca2@OUT -> RyR_OI(i~3) 2*k_IO
+    RyR_OI_i_3__to_RyR_OI_i_2__plus_Ca2_at_OUT: RyR_OI(i~3) -> RyR_OI(i~2) + Ca2@OUT 3*k_IU
+    RyR_OI_i_3__plus_Ca2_at_OUT_to_RyR_OI_i_4_: RyR_OI(i~3) + Ca2@OUT -> RyR_OI(i~4) 1*k_IO
+    RyR_OI_i_4__to_RyR_OI_i_3__plus_Ca2_at_OUT: RyR_OI(i~4) -> RyR_OI(i~3) + Ca2@OUT 4*k_IU
+#     reaction 'RyR_O(a~0) -> RyR_C(a~0)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_O(a~1) -> RyR_C(a~1)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_O(a~2) -> RyR_C(a~2)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_O(a~3) -> RyR_C(a~3)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_RyR_open' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_O(a~4) -> RyR_C(a~4)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_RyR_open_I' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_OI(a~4) -> RyR_CI(a~4)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_OI(a~0) -> RyR_CI(a~0)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_OI(a~1) -> RyR_CI(a~1)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_OI(a~2) -> RyR_CI(a~2)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_OI(a~3) -> RyR_CI(a~3)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_CI(i~0) -> RyR_C(i~0)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_C(i~1) -> RyR_CI(i~1)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_CI(i~1) -> RyR_C(i~1)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_C(i~2) -> RyR_CI(i~2)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_CI(i~2) -> RyR_C(i~2)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_C(i~3) -> RyR_CI(i~3)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_CI(i~3) -> RyR_C(i~3)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_C(i~4) -> RyR_CI(i~4)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_CI(i~4) -> RyR_C(i~4)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_OI(i~0) -> RyR_O(i~0)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_O(i~1) -> RyR_OI(i~1)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_OI(i~1) -> RyR_O(i~1)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_O(i~2) -> RyR_OI(i~2)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_OI(i~2) -> RyR_O(i~2)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_O(i~3) -> RyR_OI(i~3)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_OI(i~3) -> RyR_O(i~3)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_O(i~4) -> RyR_OI(i~4)' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'RyR_OI(i~4) -> RyR_O(i~4)' was generated as Python code because it contains features not supported by BNGL
+    rxn_RyR_flux_f: Ca2_ER@IN + RyR_O -> RyR_O + Ca2@OUT k_FluxRyR
+    rxn_RyR_flux_r: Ca2@OUT + RyR_O -> RyR_O + Ca2_ER@IN k_FluxRyR
+    IP3R_s1_0__plus_IP3_at_OUT_to_IP3R_s1_100_: IP3R(s1~0) + IP3@OUT -> IP3R(s1~100) a1_IP3R
+    IP3R_s1_100__to_IP3R_s1_0__plus_IP3_at_OUT: IP3R(s1~100) -> IP3R(s1~0) + IP3@OUT b1_IP3R
+    IP3R_s1_100__plus_Ca2_at_OUT_to_IP3R_s1_101_: IP3R(s1~100) + Ca2@OUT -> IP3R(s1~101) a2_IP3R
+    IP3R_s1_101__to_IP3R_s1_100__plus_Ca2_at_OUT: IP3R(s1~101) -> IP3R(s1~100) + Ca2@OUT b2_IP3R
+    IP3R_s1_1__plus_IP3_at_OUT_to_IP3R_s1_101_: IP3R(s1~1) + IP3@OUT -> IP3R(s1~101) a3_IP3R
+    IP3R_s1_101__to_IP3R_s1_1__plus_IP3_at_OUT: IP3R(s1~101) -> IP3R(s1~1) + IP3@OUT b3_IP3R
+    IP3R_s1_0__plus_Ca2_at_OUT_to_IP3R_s1_1_: IP3R(s1~0) + Ca2@OUT -> IP3R(s1~1) a4_IP3R
+    IP3R_s1_1__to_IP3R_s1_0__plus_Ca2_at_OUT: IP3R(s1~1) -> IP3R(s1~0) + Ca2@OUT b4_IP3R
+    IP3R_s1_10__plus_IP3_at_OUT_to_IP3R_s1_110_: IP3R(s1~10) + IP3@OUT -> IP3R(s1~110) a1_IP3R
+    IP3R_s1_110__to_IP3R_s1_10__plus_IP3_at_OUT: IP3R(s1~110) -> IP3R(s1~10) + IP3@OUT b1_IP3R
+    IP3R_s1_110__plus_Ca2_at_OUT_to_IP3R_s1_111_: IP3R(s1~110) + Ca2@OUT -> IP3R(s1~111) a2_IP3R
+    IP3R_s1_111__to_IP3R_s1_110__plus_Ca2_at_OUT: IP3R(s1~111) -> IP3R(s1~110) + Ca2@OUT b2_IP3R
+    IP3R_s1_11__plus_IP3_at_OUT_to_IP3R_s1_111_: IP3R(s1~11) + IP3@OUT -> IP3R(s1~111) a3_IP3R
+    IP3R_s1_111__to_IP3R_s1_11__plus_IP3_at_OUT: IP3R(s1~111) -> IP3R(s1~11) + IP3@OUT b3_IP3R
+    IP3R_s1_10__plus_Ca2_at_OUT_to_IP3R_s1_11_: IP3R(s1~10) + Ca2@OUT -> IP3R(s1~11) a4_IP3R
+    IP3R_s1_11__to_IP3R_s1_10__plus_Ca2_at_OUT: IP3R(s1~11) -> IP3R(s1~10) + Ca2@OUT b4_IP3R
+    IP3R_s1_0__plus_Ca2_at_OUT_to_IP3R_s1_10_: IP3R(s1~0) + Ca2@OUT -> IP3R(s1~10) a5_IP3R
+    IP3R_s1_10__to_IP3R_s1_0__plus_Ca2_at_OUT: IP3R(s1~10) -> IP3R(s1~0) + Ca2@OUT b5_IP3R
+    IP3R_s1_100__plus_Ca2_at_OUT_to_IP3R_s1_110_: IP3R(s1~100) + Ca2@OUT -> IP3R(s1~110) a5_IP3R
+    IP3R_s1_110__to_IP3R_s1_100__plus_Ca2_at_OUT: IP3R(s1~110) -> IP3R(s1~100) + Ca2@OUT b5_IP3R
+    IP3R_s1_1__plus_Ca2_at_OUT_to_IP3R_s1_11_: IP3R(s1~1) + Ca2@OUT -> IP3R(s1~11) a5_IP3R
+    IP3R_s1_11__to_IP3R_s1_1__plus_Ca2_at_OUT: IP3R(s1~11) -> IP3R(s1~1) + Ca2@OUT b5_IP3R
+    IP3R_s1_101__plus_Ca2_at_OUT_to_IP3R_s1_111_: IP3R(s1~101) + Ca2@OUT -> IP3R(s1~111) a5_IP3R
+    IP3R_s1_111__to_IP3R_s1_101__plus_Ca2_at_OUT: IP3R(s1~111) -> IP3R(s1~101) + Ca2@OUT b5_IP3R
+    IP3R_s2_0__plus_IP3_at_OUT_to_IP3R_s2_100_: IP3R(s2~0) + IP3@OUT -> IP3R(s2~100) a1_IP3R
+    IP3R_s2_100__to_IP3R_s2_0__plus_IP3_at_OUT: IP3R(s2~100) -> IP3R(s2~0) + IP3@OUT b1_IP3R
+    IP3R_s2_100__plus_Ca2_at_OUT_to_IP3R_s2_101_: IP3R(s2~100) + Ca2@OUT -> IP3R(s2~101) a2_IP3R
+    IP3R_s2_101__to_IP3R_s2_100__plus_Ca2_at_OUT: IP3R(s2~101) -> IP3R(s2~100) + Ca2@OUT b2_IP3R
+    IP3R_s2_1__plus_IP3_at_OUT_to_IP3R_s2_101_: IP3R(s2~1) + IP3@OUT -> IP3R(s2~101) a3_IP3R
+    IP3R_s2_101__to_IP3R_s2_1__plus_IP3_at_OUT: IP3R(s2~101) -> IP3R(s2~1) + IP3@OUT b3_IP3R
+    IP3R_s2_0__plus_Ca2_at_OUT_to_IP3R_s2_1_: IP3R(s2~0) + Ca2@OUT -> IP3R(s2~1) a4_IP3R
+    IP3R_s2_1__to_IP3R_s2_0__plus_Ca2_at_OUT: IP3R(s2~1) -> IP3R(s2~0) + Ca2@OUT b4_IP3R
+    IP3R_s2_10__plus_IP3_at_OUT_to_IP3R_s2_110_: IP3R(s2~10) + IP3@OUT -> IP3R(s2~110) a1_IP3R
+    IP3R_s2_110__to_IP3R_s2_10__plus_IP3_at_OUT: IP3R(s2~110) -> IP3R(s2~10) + IP3@OUT b1_IP3R
+    IP3R_s2_110__plus_Ca2_at_OUT_to_IP3R_s2_111_: IP3R(s2~110) + Ca2@OUT -> IP3R(s2~111) a2_IP3R
+    IP3R_s2_111__to_IP3R_s2_110__plus_Ca2_at_OUT: IP3R(s2~111) -> IP3R(s2~110) + Ca2@OUT b2_IP3R
+    IP3R_s2_11__plus_IP3_at_OUT_to_IP3R_s2_111_: IP3R(s2~11) + IP3@OUT -> IP3R(s2~111) a3_IP3R
+    IP3R_s2_111__to_IP3R_s2_11__plus_IP3_at_OUT: IP3R(s2~111) -> IP3R(s2~11) + IP3@OUT b3_IP3R
+    IP3R_s2_10__plus_Ca2_at_OUT_to_IP3R_s2_11_: IP3R(s2~10) + Ca2@OUT -> IP3R(s2~11) a4_IP3R
+    IP3R_s2_11__to_IP3R_s2_10__plus_Ca2_at_OUT: IP3R(s2~11) -> IP3R(s2~10) + Ca2@OUT b4_IP3R
+    IP3R_s2_0__plus_Ca2_at_OUT_to_IP3R_s2_10_: IP3R(s2~0) + Ca2@OUT -> IP3R(s2~10) a5_IP3R
+    IP3R_s2_10__to_IP3R_s2_0__plus_Ca2_at_OUT: IP3R(s2~10) -> IP3R(s2~0) + Ca2@OUT b5_IP3R
+    IP3R_s2_100__plus_Ca2_at_OUT_to_IP3R_s2_110_: IP3R(s2~100) + Ca2@OUT -> IP3R(s2~110) a5_IP3R
+    IP3R_s2_110__to_IP3R_s2_100__plus_Ca2_at_OUT: IP3R(s2~110) -> IP3R(s2~100) + Ca2@OUT b5_IP3R
+    IP3R_s2_1__plus_Ca2_at_OUT_to_IP3R_s2_11_: IP3R(s2~1) + Ca2@OUT -> IP3R(s2~11) a5_IP3R
+    IP3R_s2_11__to_IP3R_s2_1__plus_Ca2_at_OUT: IP3R(s2~11) -> IP3R(s2~1) + Ca2@OUT b5_IP3R
+    IP3R_s2_101__plus_Ca2_at_OUT_to_IP3R_s2_111_: IP3R(s2~101) + Ca2@OUT -> IP3R(s2~111) a5_IP3R
+    IP3R_s2_111__to_IP3R_s2_101__plus_Ca2_at_OUT: IP3R(s2~111) -> IP3R(s2~101) + Ca2@OUT b5_IP3R
+    IP3R_s3_0__plus_IP3_at_OUT_to_IP3R_s3_100_: IP3R(s3~0) + IP3@OUT -> IP3R(s3~100) a1_IP3R
+    IP3R_s3_100__to_IP3R_s3_0__plus_IP3_at_OUT: IP3R(s3~100) -> IP3R(s3~0) + IP3@OUT b1_IP3R
+    IP3R_s3_100__plus_Ca2_at_OUT_to_IP3R_s3_101_: IP3R(s3~100) + Ca2@OUT -> IP3R(s3~101) a2_IP3R
+    IP3R_s3_101__to_IP3R_s3_100__plus_Ca2_at_OUT: IP3R(s3~101) -> IP3R(s3~100) + Ca2@OUT b2_IP3R
+    IP3R_s3_1__plus_IP3_at_OUT_to_IP3R_s3_101_: IP3R(s3~1) + IP3@OUT -> IP3R(s3~101) a3_IP3R
+    IP3R_s3_101__to_IP3R_s3_1__plus_IP3_at_OUT: IP3R(s3~101) -> IP3R(s3~1) + IP3@OUT b3_IP3R
+    IP3R_s3_0__plus_Ca2_at_OUT_to_IP3R_s3_1_: IP3R(s3~0) + Ca2@OUT -> IP3R(s3~1) a4_IP3R
+    IP3R_s3_1__to_IP3R_s3_0__plus_Ca2_at_OUT: IP3R(s3~1) -> IP3R(s3~0) + Ca2@OUT b4_IP3R
+    IP3R_s3_10__plus_IP3_at_OUT_to_IP3R_s3_110_: IP3R(s3~10) + IP3@OUT -> IP3R(s3~110) a1_IP3R
+    IP3R_s3_110__to_IP3R_s3_10__plus_IP3_at_OUT: IP3R(s3~110) -> IP3R(s3~10) + IP3@OUT b1_IP3R
+    IP3R_s3_110__plus_Ca2_at_OUT_to_IP3R_s3_111_: IP3R(s3~110) + Ca2@OUT -> IP3R(s3~111) a2_IP3R
+    IP3R_s3_111__to_IP3R_s3_110__plus_Ca2_at_OUT: IP3R(s3~111) -> IP3R(s3~110) + Ca2@OUT b2_IP3R
+    IP3R_s3_11__plus_IP3_at_OUT_to_IP3R_s3_111_: IP3R(s3~11) + IP3@OUT -> IP3R(s3~111) a3_IP3R
+    IP3R_s3_111__to_IP3R_s3_11__plus_IP3_at_OUT: IP3R(s3~111) -> IP3R(s3~11) + IP3@OUT b3_IP3R
+    IP3R_s3_10__plus_Ca2_at_OUT_to_IP3R_s3_11_: IP3R(s3~10) + Ca2@OUT -> IP3R(s3~11) a4_IP3R
+    IP3R_s3_11__to_IP3R_s3_10__plus_Ca2_at_OUT: IP3R(s3~11) -> IP3R(s3~10) + Ca2@OUT b4_IP3R
+    IP3R_s3_0__plus_Ca2_at_OUT_to_IP3R_s3_10_: IP3R(s3~0) + Ca2@OUT -> IP3R(s3~10) a5_IP3R
+    IP3R_s3_10__to_IP3R_s3_0__plus_Ca2_at_OUT: IP3R(s3~10) -> IP3R(s3~0) + Ca2@OUT b5_IP3R
+    IP3R_s3_100__plus_Ca2_at_OUT_to_IP3R_s3_110_: IP3R(s3~100) + Ca2@OUT -> IP3R(s3~110) a5_IP3R
+    IP3R_s3_110__to_IP3R_s3_100__plus_Ca2_at_OUT: IP3R(s3~110) -> IP3R(s3~100) + Ca2@OUT b5_IP3R
+    IP3R_s3_1__plus_Ca2_at_OUT_to_IP3R_s3_11_: IP3R(s3~1) + Ca2@OUT -> IP3R(s3~11) a5_IP3R
+    IP3R_s3_11__to_IP3R_s3_1__plus_Ca2_at_OUT: IP3R(s3~11) -> IP3R(s3~1) + Ca2@OUT b5_IP3R
+    IP3R_s3_101__plus_Ca2_at_OUT_to_IP3R_s3_111_: IP3R(s3~101) + Ca2@OUT -> IP3R(s3~111) a5_IP3R
+    IP3R_s3_111__to_IP3R_s3_101__plus_Ca2_at_OUT: IP3R(s3~111) -> IP3R(s3~101) + Ca2@OUT b5_IP3R
+    mGluR_plus_glu_at_OUT_to_mGluR_Glu: mGluR + glu@OUT -> mGluR_Glu k_mG_f
+    mGluR_Glu_to_mGluR_plus_glu_at_OUT: mGluR_Glu -> mGluR + glu@OUT k_mG_b
+    mGluR_Glu_plus_glu_at_OUT_to_mGluR_Glu2: mGluR_Glu + glu@OUT -> mGluR_Glu2 k_GG_f
+    mGluR_Glu2_to_mGluR_Glu_plus_glu_at_OUT: mGluR_Glu2 -> mGluR_Glu + glu@OUT k_GG_b
+#     reaction 'rxn_Gq_act1' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Gq_act2' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_R7' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'Gq_GTP + PLC -> PLC_GqGTP' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'PLC_GqGTP -> Gq_GTP + PLC' was generated as Python code because it contains features not supported by BNGL
+    Ca2_at_IN_plus_PLC_to_PLC_Ca: Ca2@IN + PLC -> PLC_Ca kf9
+    PLC_Ca_to_Ca2_at_IN_plus_PLC: PLC_Ca -> Ca2@IN + PLC kr9
+#     reaction 'Gq_GTP + PLC_Ca -> PLC_Ca_GqGTP' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'PLC_Ca_GqGTP -> Gq_GTP + PLC_Ca' was generated as Python code because it contains features not supported by BNGL
+    Ca2_at_IN_plus_PLC_GqGTP_to_PLC_Ca_GqGTP: Ca2@IN + PLC_GqGTP -> PLC_Ca_GqGTP kf11
+    PLC_Ca_GqGTP_to_Ca2_at_IN_plus_PLC_GqGTP: PLC_Ca_GqGTP -> Ca2@IN + PLC_GqGTP kr11
+#     reaction 'rxn_R12' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_R13' was generated as Python code because it contains features not supported by BNGL
+    rxn_R14: PLC_Ca_GqGTP -> PLC_Ca_GqGTP + IP3@IN k_R14
+    rxn_R15: PLC_Ca -> PLC_Ca + IP3@IN k_R15
+    rxn_IP3R_flux: IP3R(s1~110,s2~110,s3~110) + Ca2_ER@IN -> IP3R(s1~110,s2~110,s3~110) + Ca2@OUT k_IP3R_Ca_flux
+    rxn_R16: IP3 -> 0 k_IP3_degrade
+#     reaction 'rxn_Orai_open_0' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_0' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_1' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_1' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_2' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_2' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_3' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_3' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_4' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_4' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_5' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_5' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_6' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_6' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_7' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_7' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_8' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_8' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_9' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_9' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_10' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_10' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_11' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_11' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_12' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_12' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_13' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_13' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_14' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_14' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_15' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_15' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_16' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_16' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_17' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_17' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_18' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_18' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_19' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_19' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_open_20' was generated as Python code because it contains features not supported by BNGL
+#     reaction 'rxn_Orai_close_20' was generated as Python code because it contains features not supported by BNGL
+end reaction rules
+
